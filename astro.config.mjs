@@ -97,13 +97,15 @@ export default defineConfig({
 		}),
 		starlight({
 			title: 'Alikuxac Docs',
-			description: 'Centralized documentation and configuration guides for Minecraft mods and developer projects.',
+			description: 'Guides, configuration, and references for projects by Alikuxac. Browse documentation by category and project.',
+			logo: { src: './public/favicon.svg', alt: '', replacesTitle: false },
 			customCss: [
 				'./src/styles/custom.css',
 				'remark-github-blockquote-alert/alert.css',
 				'katex/dist/katex.min.css',
 			],
 			components: {
+				PageTitle: './src/components/PageTitle.astro',
 				ThemeProvider: './src/components/ThemeProvider.astro',
 				ThemeSelect: './src/components/ThemeSelect.astro',
 				Pagination: './src/components/Pagination.astro',
@@ -164,13 +166,15 @@ export default defineConfig({
 					: []),
 				starlightLlmsTxt({
 					projectName: 'Alikuxac Documentation Portal',
-					description: 'Centralized documentation, version matrix, and configuration references for Minecraft mods and developer tools.',
+					description: 'Guides, configuration, and references for Alikuxac projects, organized by category.',
 					details: `
 Key Portal Specifications:
-- Mod configs are documented across versions (e.g. 1.21.1) and loaders (NeoForge, Forge, Fabric).
+- Projects are organized by category, with their own guides and references.
+- Documentation may target releases, stable branches, or development previews.
+- Minecraft mod guides include Minecraft version and loader compatibility where applicable.
 - Synchronized with active Git repositories and release tags.
 					`.trim(),
-					promote: ['about*', 'mods/**/index*', 'mods/**/configuration*', 'mods/**/versions*'],
+					promote: ['about*', '**/index*', '**/getting*', '**/configuration*', '**/versions*'],
 					customSets: [
 						{
 							label: 'Core Overview & Guidelines',

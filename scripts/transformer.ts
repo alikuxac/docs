@@ -4,11 +4,14 @@ import matter from 'gray-matter';
 
 export interface ITransformOptions {
   repoId: string;
+  repoType?: 'minecraft-mod' | 'standard';
   refName: string;
   sourceDocRoot: string;
   destDocDir: string;
   publicAssetDir: string;
   repoRemoteUrl: string;
+  repoRoot?: string;
+  docLinks?: ReadonlyMap<string, string>;
   badgeLabel?: string;
   badgeVariant?: 'note' | 'tip' | 'danger' | 'caution' | 'success' | 'default';
   isProjectOverview?: boolean;
@@ -259,8 +262,10 @@ export class DocTransformer {
   ): string {
     const keywordsSet = new Set<string>();
 
-    keywordsSet.add('minecraft');
-    keywordsSet.add('minecraft mod');
+    if (options.repoType === 'minecraft-mod') {
+      keywordsSet.add('minecraft');
+      keywordsSet.add('minecraft mod');
+    }
     keywordsSet.add(options.repoId.toLowerCase());
     keywordsSet.add(options.repoId.replace(/[-_]/g, ' ').toLowerCase());
     keywordsSet.add(options.refName.toLowerCase());
@@ -300,7 +305,7 @@ export class DocTransformer {
     options: ITransformOptions
   ): Promise<string> {
     let result = await this.rewriteImages(content, sourceFileDir, options);
-    result = this.rewriteRelativeCodeLinks(result, options);
+    result = this.rewriteRelativeLinks(result, sourceFileDir, options);
     return result;
   }
 
@@ -338,28 +343,28 @@ export class DocTransformer {
     return modified;
   }
 
-  private static rewriteRelativeCodeLinks(
+  private static rewriteRelativeLinks(
     content: string,
+    sourceFileDir: string,
     options: ITransformOptions
   ): string {
-    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    const linkRegex = /(?<!!)\[([^\]]+)\]\(([^)]+)\)/g;
     const cleanRemote = options.repoRemoteUrl.replace(/\.git$/, '');
 
     return content.replace(linkRegex, (match, text, url) => {
-      if (
-        url.startsWith('http://') ||
-        url.startsWith('https://') ||
-        url.startsWith('/') ||
-        url.startsWith('#') ||
-        url.startsWith('mailto:')
-      ) {
+      if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(url)) {
         return match;
       }
-      if (url.endsWith('.md') || url.endsWith('.mdx')) {
-        return match;
+      const [, filePath, suffix] = url.match(/^([^?#]+)(.*)$/) ?? [];
+      if (!filePath) return match;
+      const sourcePath = path.resolve(sourceFileDir, filePath);
+      const docLink = options.docLinks?.get(sourcePath);
+      if (docLink) {
+        return `[${text}](${docLink}${suffix})`;
       }
-      const cleanPath = url.replace(/^\.\//, '');
-      const githubUrl = `${cleanRemote}/blob/${options.refName}/${cleanPath}`;
+      // Files absent from this docs track stay readable in the source repository.
+      const cleanPath = path.relative(options.repoRoot ?? options.sourceDocRoot, sourcePath).replace(/\\/g, '/');
+      const githubUrl = `${cleanRemote}/blob/${options.refName}/${cleanPath}${suffix}`;
       return `[${text}](${githubUrl})`;
     });
   }

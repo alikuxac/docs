@@ -41,12 +41,12 @@ export function loadSidebarTopics(): StarlightSidebarTopicsUserConfig {
   const topics: StarlightSidebarTopicsUserConfig = [
     {
       id: 'overview',
-      label: 'Overview',
+      label: 'Using these docs',
       link: '/about/',
       icon: 'open-book',
       items: [
         {
-          label: 'Introduction',
+          label: 'Find the right guide',
           link: '/about/',
         },
       ],

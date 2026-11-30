@@ -1,34 +1,26 @@
 ---
-title: Alikuxac's Documentation
-description: Technical docs, configuration guides, and references for Machine Metrics, Human Nature, and related projects.
+title: Alikuxac Docs
+description: Guides, configuration, and references for Alikuxac's projects. Browse documentation by category and project.
 template: splash
 hero:
-  tagline: Centralized documentation and configuration guides for my Minecraft mods and open-source projects.
+  title: Alikuxac Docs
+  tagline: Guides, configuration, and references for my projects. Browse a category, choose a project, and find what you need.
   actions:
-    - text: Introduction
-      link: /about/
-      icon: right-arrow
-    - text: Machine Metrics Guide
-      link: /mods/machine-metrics/
-      icon: external
-      variant: minimal
+    - text: Browse documentation
+      link: '#browse-documentation'
+      icon: down-arrow
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
+import ProjectCatalog from '../../components/ProjectCatalog.astro';
 
-## Getting Started
+## Browse documentation
 
-<CardGrid stagger>
-	<Card title="Documentation Overview" icon="open-book">
-		Learn why this portal was built, how automated multi-branch Git synchronization works, and how to navigate versioned mod docs. [Read the Introduction](/about/).
-	</Card>
-	<Card title="Machine Metrics" icon="laptop">
-		In-game HUD diagnostics for energy rates, fluid transfers, kinetic networks (Create), and Mekanism gases. [Project Overview](/mods/machine-metrics/).
-	</Card>
-	<Card title="Human Nature" icon="heart">
-		Mechanics, body damage tracking, and medical systems for Minecraft 1.21.1. [Project Overview](/mods/human-nature/).
-	</Card>
-	<Card title="Automated Git Sync" icon="random">
-		Documentation pages are synchronized directly from project Git branches and release tags during prebuild.
-	</Card>
-</CardGrid>
+Explore the projects below, organized by category.
+
+<ProjectCatalog />
+
+<div className="docs-start-note">
+  <h2>Find the guide that fits.</h2>
+  <p>When a project offers multiple versions, choose the one you use. Pages marked <strong>Dev preview</strong> may include unreleased changes.</p>
+  <a href="/about/">Find the right guide <span aria-hidden="true">→</span></a>
+</div>

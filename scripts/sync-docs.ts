@@ -112,13 +112,8 @@ export class DocSyncEngine {
     const resolvedTags = new Map<string, string>();
     const docLinks = new Map<string, string>();
 
-    const hasProjectOverview = await this.syncProjectOverview(
-      repo,
-      repoCacheDir,
-      ctx,
-      'mods',
-      repo.versions[0] ?? 'main'
-    );
+    const defaultBranch = await GitClient.getDefaultBranch(repoCacheDir, repo.versions[0] ?? 'main');
+    let overviewDocLinks = new Map<string, string>();
 
     for (let i = 0; i < repo.versions.length; i++) {
       const version = repo.versions[i];
@@ -155,17 +150,20 @@ export class DocSyncEngine {
         await fs.rm(devDestDir, { recursive: true, force: true });
       }
 
-      const { count: stableCount, firstFileRelPath } = await this.extractAndTransformDocs({
+      const { count: stableCount, firstFileRelPath, docLinks: stableDocLinks } = await this.extractAndTransformDocs({
         repoCacheDir,
         ref: stableRef,
         docRoot: repo.docRoot ?? 'docs',
         destDir: stableDestDir,
         publicAssetDir: ctx.publicAssetDir,
         repoId: repo.id,
+        repoType: repo.type,
         repoRemote: repo.remote,
         badgeLabel: stableBadgeText,
         badgeVariant: 'note',
       });
+
+      if (version === defaultBranch) overviewDocLinks = stableDocLinks;
 
       if (stableCount > 0) {
         const slugVersion = toAstroSlug(version);
@@ -199,22 +197,25 @@ export class DocSyncEngine {
 
         if (!isHeadSameAsTag) {
           console.log(`[DocSync] Generating Dev Preview for ${repo.id} (${version}) from origin/${version}`);
-          const { count: devCount } = await this.extractAndTransformDocs({
+          const { count: devCount, docLinks: devDocLinks } = await this.extractAndTransformDocs({
             repoCacheDir,
             ref: `origin/${version}`,
             docRoot: repo.docRoot ?? 'docs',
             destDir: devDestDir,
             publicAssetDir: ctx.publicAssetDir,
             repoId: repo.id,
+            repoType: repo.type,
             repoRemote: repo.remote,
             badgeLabel: `MC ${version} (Dev)`,
             badgeVariant: 'caution',
           });
 
+          if (version === defaultBranch) overviewDocLinks = devDocLinks;
+
           if (devCount > 0) {
             devTrackGenerated = true;
             versionItems.push({
-              label: `Minecraft ${version} (Dev)`,
+              label: `Minecraft ${version} (Dev preview)`,
               badge: { text: 'Dev', variant: 'caution' },
               collapsed: true,
               items: [
@@ -233,6 +234,10 @@ export class DocSyncEngine {
         await fs.rm(devDestDir, { recursive: true, force: true });
       }
     }
+
+    const hasProjectOverview = await this.syncProjectOverview(
+      repo, repoCacheDir, ctx, 'mods', defaultBranch, overviewDocLinks
+    );
 
     const hasLifecycle = Boolean(repo.lifecycle && repo.lifecycle.length > 0);
     if (hasLifecycle) {
@@ -306,13 +311,8 @@ export class DocSyncEngine {
 
     const branchItems: ISidebarItem[] = [];
 
-    const hasProjectOverview = await this.syncProjectOverview(
-      repo,
-      repoCacheDir,
-      ctx,
-      'projects',
-      repo.branches.stable.branch
-    );
+    const defaultBranch = await GitClient.getDefaultBranch(repoCacheDir, repo.branches.stable.branch);
+    let overviewDocLinks = new Map<string, string>();
 
     const stableDef = repo.branches.stable;
     const stableSubPath = stableDef.subPath ?? 'stable';
@@ -321,17 +321,20 @@ export class DocSyncEngine {
       await fs.rm(stableTargetDir, { recursive: true, force: true });
     }
 
-    const { count: stableCount } = await this.extractAndTransformDocs({
+    const { count: stableCount, docLinks: stableDocLinks } = await this.extractAndTransformDocs({
       repoCacheDir,
       ref: `origin/${stableDef.branch}`,
       docRoot: repo.docRoot ?? 'docs',
       destDir: stableTargetDir,
       publicAssetDir: ctx.publicAssetDir,
       repoId: repo.id,
+      repoType: repo.type,
       repoRemote: repo.remote,
       badgeLabel: stableDef.displayName,
       badgeVariant: 'success',
     });
+
+    if (stableDef.branch === defaultBranch) overviewDocLinks = stableDocLinks;
 
     if (stableCount > 0) {
       branchItems.push({
@@ -358,17 +361,20 @@ export class DocSyncEngine {
           await fs.rm(devTargetDir, { recursive: true, force: true });
         }
 
-        const { count: devCount } = await this.extractAndTransformDocs({
+        const { count: devCount, docLinks: devDocLinks } = await this.extractAndTransformDocs({
           repoCacheDir,
           ref: `origin/${devDef.branch}`,
           docRoot: repo.docRoot ?? 'docs',
           destDir: devTargetDir,
           publicAssetDir: ctx.publicAssetDir,
           repoId: repo.id,
+          repoType: repo.type,
           repoRemote: repo.remote,
           badgeLabel: devDef.displayName,
           badgeVariant: 'caution',
         });
+
+        if (devDef.branch === defaultBranch) overviewDocLinks = devDocLinks;
 
         if (devCount > 0) {
           branchItems.push({
@@ -385,6 +391,10 @@ export class DocSyncEngine {
         }
       }
     }
+
+    const hasProjectOverview = await this.syncProjectOverview(
+      repo, repoCacheDir, ctx, 'projects', defaultBranch, overviewDocLinks
+    );
 
     const hasLifecycle = Boolean(repo.lifecycle && repo.lifecycle.length > 0);
     if (hasLifecycle) {
@@ -450,16 +460,21 @@ export class DocSyncEngine {
     destDir: string;
     publicAssetDir: string;
     repoId: string;
+    repoType: 'minecraft-mod' | 'standard';
     repoRemote: string;
     badgeLabel?: string;
     badgeVariant?: 'note' | 'tip' | 'danger' | 'caution' | 'success' | 'default';
-  }): Promise<{ count: number; firstFileRelPath?: string }> {
+  }): Promise<{ count: number; firstFileRelPath?: string; docLinks: Map<string, string> }> {
     await GitClient.checkoutSparse(params.repoCacheDir, params.ref, params.docRoot);
 
     const fullDocRoot = path.join(params.repoCacheDir, params.docRoot);
     const hasDocRoot = await this.checkDir(fullDocRoot);
     let count = 0;
     let firstFileRelPath: string | undefined;
+    const docLinks = new Map<string, string>();
+    const routeBase = '/' + toAstroSlug(path.relative(
+      path.resolve(process.cwd(), docsConfig.targetContentDir ?? 'src/content/docs'), params.destDir
+    ));
 
     if (hasDocRoot) {
       const allMdFiles = await fg('**/*.{md,mdx}', { cwd: fullDocRoot });
@@ -498,14 +513,26 @@ export class DocSyncEngine {
         });
       }
 
+      for (const item of versionFiles) {
+        docLinks.set(path.resolve(item.sourcePath), `${routeBase}/${toAstroSlug(item.relFile)}/`);
+      }
+      const overviewRoute = routeBase.slice(0, routeBase.lastIndexOf('/')) + '/';
+      docLinks.set(path.join(params.repoCacheDir, 'README.md'), overviewRoute);
+      if (localIndexFile) {
+        docLinks.set(path.resolve(localIndexFile), versionFiles.length ? overviewRoute : `${routeBase}/`);
+      }
+
       if (versionFiles.length === 0 && localIndexFile) {
         await DocTransformer.processFile(localIndexFile, 'index.md', {
           repoId: params.repoId,
+          repoType: params.repoType,
           refName: params.ref.replace(/^origin\//, ''),
           sourceDocRoot: path.dirname(localIndexFile),
           destDocDir: params.destDir,
           publicAssetDir: params.publicAssetDir,
           repoRemoteUrl: params.repoRemote,
+          repoRoot: params.repoCacheDir,
+          docLinks,
           badgeLabel: params.badgeLabel,
           badgeVariant: params.badgeVariant,
         });
@@ -518,11 +545,14 @@ export class DocSyncEngine {
           }
           await DocTransformer.processFile(item.sourcePath, item.relFile, {
             repoId: params.repoId,
+            repoType: params.repoType,
             refName: params.ref.replace(/^origin\//, ''),
             sourceDocRoot: fullDocRoot,
             destDocDir: params.destDir,
             publicAssetDir: params.publicAssetDir,
             repoRemoteUrl: params.repoRemote,
+            repoRoot: params.repoCacheDir,
+            docLinks,
             badgeLabel: params.badgeLabel,
             badgeVariant: params.badgeVariant,
           });
@@ -536,18 +566,21 @@ export class DocSyncEngine {
         firstFileRelPath = '';
         await DocTransformer.processFile(rootReadme, 'index.md', {
           repoId: params.repoId,
+          repoType: params.repoType,
           refName: params.ref.replace(/^origin\//, ''),
           sourceDocRoot: params.repoCacheDir,
           destDocDir: params.destDir,
           publicAssetDir: params.publicAssetDir,
           repoRemoteUrl: params.repoRemote,
+          repoRoot: params.repoCacheDir,
+          docLinks,
           badgeLabel: params.badgeLabel,
           badgeVariant: params.badgeVariant,
         });
         count++;
       }
     }
-    return { count, firstFileRelPath };
+    return { count, firstFileRelPath, docLinks };
   }
 
   private static async syncProjectOverview(
@@ -555,9 +588,9 @@ export class DocSyncEngine {
     repoCacheDir: string,
     ctx: ISyncContext,
     contentType: 'mods' | 'projects',
-    fallbackBranch: string
+    defaultBranch: string,
+    docLinks: ReadonlyMap<string, string>
   ): Promise<boolean> {
-    const defaultBranch = await GitClient.getDefaultBranch(repoCacheDir, fallbackBranch);
     await GitClient.checkoutSparse(repoCacheDir, `origin/${defaultBranch}`, repo.docRoot ?? 'docs');
 
     const docRootDir = path.join(repoCacheDir, repo.docRoot ?? 'docs');
@@ -590,11 +623,14 @@ export class DocSyncEngine {
     const overviewDestDir = path.join(ctx.contentBaseDir, contentType, repo.id);
     await DocTransformer.processFile(overviewSourcePath, 'index.md', {
       repoId: repo.id,
+      repoType: repo.type,
       refName: defaultBranch,
       sourceDocRoot: path.dirname(overviewSourcePath),
       destDocDir: overviewDestDir,
       publicAssetDir: ctx.publicAssetDir,
       repoRemoteUrl: repo.remote,
+      repoRoot: repoCacheDir,
+      docLinks,
       isProjectOverview: true,
       fallbackTitle: repo.name,
     });

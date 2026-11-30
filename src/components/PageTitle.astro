@@ -1,0 +1,32 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import docsConfig from '../../docs.config';
+import { getProjectContext } from '../utils/project-catalog';
+
+const { entry } = Astro.locals.starlightRoute;
+const project = getProjectContext(docsConfig.repositories, entry.id);
+const context = project?.versionLabel
+  ? [...new Set([project.name, project.versionLabel, project.track].filter(Boolean))].join(' · ')
+  : undefined;
+---
+
+{project && <nav class="doc-context" aria-label="Document context" data-pagefind-ignore>
+  <a href={project.href}>{project.name}</a>
+  {project.versionLabel && <>
+    <span aria-hidden="true">/</span>
+    {project.versionHref ? <a href={project.versionHref}>{project.versionLabel}</a> : <span>{project.versionLabel}</span>}
+    {project.track !== project.versionLabel && <span class:list={['doc-track', { dev: project.isDev }]}>{project.track}</span>}
+  </>}
+</nav>}
+{context ? <h1 id="_top" data-pagefind-meta={`title:${entry.data.title} · ${context}`}>{entry.data.title}</h1> : <Default />}
+{project?.isDev && <p class="dev-note" data-pagefind-ignore>These docs include unreleased changes. Check <a href={project.versionHref ?? project.href}>available versions</a> before following this guide.</p>}
+
+<style>
+  .doc-context { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin: 0.5rem 0 1rem; font-size: 0.8125rem; color: var(--sl-color-gray-3); }
+  .doc-context a, .dev-note a { color: inherit; text-underline-offset: 3px; }
+  .doc-context a { display: inline-flex; align-items: center; min-height: 2rem; }
+  .doc-track { border: 1px solid var(--color-alikuxac-border); border-radius: 4px; padding: 0.2rem 0.5rem; }
+  .doc-track.dev { color: var(--sl-color-text); border-color: var(--sl-color-gray-4); }
+  h1 { margin-top: 1rem; font-size: var(--sl-text-h1); line-height: var(--sl-line-height-headings); }
+  .dev-note { margin-top: 1rem; color: var(--sl-color-gray-3); font-size: 0.875rem; line-height: 1.6; }
+</style>

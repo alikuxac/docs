@@ -1,6 +1,6 @@
 # Alikuxac Docs Portal
 
-The central documentation portal for Alikuxac's Minecraft mods and developer tools, hosted at [docs.alikuxac.xyz](https://docs.alikuxac.xyz).
+The documentation portal for Alikuxac's projects, organized by category and hosted at [docs.alikuxac.xyz](https://docs.alikuxac.xyz).
 
 This repository runs an automated ingestion pipeline that pulls markdown files and version tags directly from external project repositories during build time. The build runs statelessly on GitHub Actions and deploys to Cloudflare Pages with zero automated Git commits.
 
@@ -35,6 +35,12 @@ Start the local development server:
 
 ```bash
 pnpm dev
+```
+
+Run the documentation link regression tests:
+
+```bash
+pnpm test
 ```
 
 Build and validate the production bundle:
@@ -81,6 +87,23 @@ Add a new repository entry to `docs.config.ts`:
 ```
 
 Run `pnpm docs:sync` to verify the checkout and generated sidebar entries.
+
+The homepage and guide index group available projects by their `category` in `docs.config.ts`. A category appears once its projects have synced documentation. Minecraft mods use `type: 'minecraft-mod'`; other projects use `type: 'standard'` with stable and optional development branches:
+
+```typescript
+{
+  id: 'my-tool',
+  name: 'My Tool',
+  remote: 'https://github.com/alikuxac/MyTool.git',
+  type: 'standard',
+  category: 'Developer Tools',
+  docRoot: 'docs',
+  branches: {
+    stable: { branch: 'main', displayName: 'Stable' },
+    development: { branch: 'develop', displayName: 'Development' },
+  },
+}
+```
 
 ## Upstream Webhook Setup
 

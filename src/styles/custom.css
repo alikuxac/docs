@@ -173,6 +173,59 @@ header.header {
 	opacity: 0.9;
 }
 
+.site-title img {
+	width: 1.75rem;
+	height: 1.75rem;
+	margin-inline-end: 0.35rem;
+}
+
+/* The homepage shares the reading surface and keeps project entries aligned. */
+html:not([data-has-sidebar]) .hero .stack {
+	text-align: start;
+}
+
+html:not([data-has-sidebar]) .hero .copy {
+	align-items: flex-start;
+}
+
+html:not([data-has-sidebar]) .hero .tagline {
+	max-width: 42rem;
+}
+
+html:not([data-has-sidebar]) .hero .actions {
+	justify-content: flex-start;
+}
+
+.docs-start-note {
+	margin-top: 3rem;
+	padding: 1.75rem 0;
+	border-top: 1px solid var(--color-alikuxac-border);
+}
+
+.docs-start-note h2 {
+	font-size: 1.35rem;
+}
+
+.docs-start-note p {
+	max-width: 46rem;
+}
+
+.docs-start-note a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto !important; }
+	*, *::before, *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
 /* Search bar button in header */
 button[data-open-modal] {
 	background: rgba(255, 255, 255, 0.06) !important;

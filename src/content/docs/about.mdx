@@ -1,54 +1,41 @@
 ---
-title: About This Documentation Portal
-description: Architecture, purpose, and automated multi-repository documentation synchronization for Alikuxac's projects.
+title: Find the right guide
+description: Browse Alikuxac's project documentation by category, then choose the right guide, version, or release track.
 ---
 
-This site hosts documentation for my Minecraft mods and open-source tools. Builds pull markdown and assets directly from each project's Git repository.
+This site brings together the documentation for my projects. Browse by category, choose a project, and find the guide for your task.
 
-## Why This Site Exists
+## Before you start
 
-Documenting Minecraft mods across releases presents a few specific problems:
+1. **Choose a category and project.** Use the list below or the navigation sidebar. On a phone, open the navigation menu first.
+2. **Check the version, if applicable.** A project may have guides for different releases or branches. Follow the instructions for the version you use.
+3. **Check the release track.** **Stable** pages cover a project's stable track. **Dev preview** pages follow ongoing development and may describe unreleased changes.
+4. **Find your task.** Each project has its own guides and references, such as getting started, configuration, usage, or APIs.
 
-1. **Version branches**: Each Minecraft version lives on its own branch (`1.20.1`, `1.21.1`), often with breaking config and API changes.
-2. **Tag pinning**: Features shift between mod releases. Pinning docs to release tags ensures guides match the version players actually install.
-3. **Asset locality**: Screenshots and config samples stay in the source repository alongside the code, rather than on external image hosts.
+## Browse by category
 
-## How It Works
+import ProjectCatalog from '../../components/ProjectCatalog.astro';
 
-The ingestion script (`scripts/sync-docs.ts`) runs before each Astro build:
+<ProjectCatalog compact />
 
-- **Sparse checkout**: Queries remote branches and tags, checking out only configured `docs/` directories without downloading Java sources, build tools, or jars.
-- **Branch and tag discovery**: Resolves the latest release tag per version branch (e.g., `v0.2.0+1.21.1`) and attaches badges to sidebar links.
-- **Asset extraction and link rewriting**: Moves relative image paths into the public directory and points non-doc code references to their GitHub URLs.
-- **Dynamic sidebar**: Generates Starlight navigation groups from active repositories and version branches.
+## Find a specific answer
 
-## Multi-Loader Documentation
+Use **Search** in the header, or press **Ctrl K** (**⌘ K** on macOS). Search for a setting, command, or feature. When results include a version or release track, check that it matches the project you use.
 
-Most mods here use a multi-loader structure per version branch (`common/`, `neoforge/`, `forge/`, `fabric/`).
+If a guide does not match what you see, check your project version and any available release notes. Configuration settings and APIs can change between versions.
 
-Tabs synchronized with `syncKey="modloader"` persist the selected loader across pages:
+## For Minecraft mods
 
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+Check your **Minecraft version** and **mod loader** before following a mod guide. The project's **Version support** page lists compatibility. If a guide offers loader tabs, choose the one you use.
 
-<Tabs syncKey="modloader">
-  <TabItem label="NeoForge">
-    - **Configuration Path**: `config/machinemetrics-client.toml`
-    - **Mod Dependencies**: NeoForge 21.1+
-    - **Compatibilities**: Create (NeoForge), Mekanism (NeoForge)
-  </TabItem>
-  <TabItem label="Forge">
-    - **Configuration Path**: `config/machinemetrics-client.toml`
-    - **Mod Dependencies**: Minecraft Forge 51.0+
-    - **Compatibilities**: Create (Forge), Mekanism (Forge)
-  </TabItem>
-  <TabItem label="Fabric">
-    - **Configuration Path**: `config/machinemetrics.json`
-    - **Mod Dependencies**: Fabric Loader 0.16+, Fabric API
-    - **Compatibilities**: Fabric Transfer API
-  </TabItem>
-</Tabs>
+## Report a documentation issue
 
-## Documented Projects
+Open an issue in the relevant project's GitHub repository. Include the page URL, project version, and relevant environment details so I can reproduce the problem.
 
-- **[Machine Metrics](/mods/machine-metrics/)**: In-game HUD and telemetry inspector for FE/t energy transfer, fluid tanks, Create kinetic networks, and Mekanism gases.
-- **[Human Nature](/mods/human-nature/)**: Body-part damage tracking, injury severity tiers, and medical treatment mechanics for Minecraft 1.21.1.
+## How these docs are maintained
+
+The guides and their images live alongside each project's source code. This site imports them when it builds, keeping each project's documentation together.
+
+Depending on the project, guides follow a stable branch, a development branch, or a release tag. Separate tracks keep version-specific instructions together.
+
+The documentation pipeline is maintained in the [docs repository](https://github.com/alikuxac/docs).

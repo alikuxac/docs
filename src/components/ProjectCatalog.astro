@@ -1,0 +1,87 @@
+---
+import { getCollection } from 'astro:content';
+import { Icon } from '@astrojs/starlight/components';
+import { slug } from 'github-slugger';
+import docsConfig from '../../docs.config';
+import { buildProjectCatalog } from '../utils/project-catalog';
+
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const entries = await getCollection('docs');
+const summaries: Record<string, { description: string; icon: 'analytics' | 'heart' | 'puzzle' | 'random' }> = {
+  'machine-metrics': {
+    description: 'Read energy rates, fluid transfers, and machine activity with an in-game HUD. Includes Create and Mekanism support.',
+    icon: 'analytics',
+  },
+  'human-nature': {
+    description: 'Understand injuries, recovery, body temperature, and carried weight. Find out what affects your survival.',
+    icon: 'heart',
+  },
+  'human-delight': {
+    description: "Connect Farmer’s Delight foods to Human Nature’s nutrition system, and customize food values with datapacks.",
+    icon: 'puzzle',
+  },
+  'alchemy-2048': {
+    description: 'Merge materials on an alchemical 2048 board. Learn the controls, configure energy costs, and create recipes.',
+    icon: 'random',
+  },
+};
+
+const categories = buildProjectCatalog(docsConfig.repositories, entries);
+---
+
+<div class:list={['catalog', 'not-content', { compact }]}>
+  {categories.map((category) => (
+  <section class="catalog-category" aria-labelledby={`category-${slug(category.name)}`}>
+    <h3 class="category-title" id={`category-${slug(category.name)}`}>{category.name}</h3>
+    <ul class="project-catalog" role="list">
+    {category.projects.map((project) => (
+    <li class="project-entry">
+      <div class="project-heading">
+        <span class="project-icon"><Icon name={summaries[project.id]?.icon ?? (project.type === 'minecraft-mod' ? 'puzzle' : 'document')} size="1.25rem" /></span>
+        <h4><a href={project.href}>{project.name}</a></h4>
+      </div>
+      <p class="project-description">{summaries[project.id]?.description ?? project.description}</p>
+      {!compact && <>
+        {project.versionLabels.length > 0 && <p class="project-versions">{project.versionLabels.map((label) => <span>{label}</span>)}</p>}
+        <div class="project-links">
+          <a class="project-primary" href={project.guide?.href ?? project.href}>
+            {project.guide?.title ?? 'Read docs'} <Icon name="right-arrow" />
+          </a>
+          {project.versionSupport && <a href={project.versionSupport}>Version support</a>}
+        </div>
+      </>}
+    </li>
+    ))}
+    </ul>
+  </section>
+  ))}
+</div>
+
+<style>
+  .catalog { display: grid; gap: 2.5rem; margin-top: 1.5rem; }
+  .category-title { margin: 0; font-size: 1.25rem; }
+  .project-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 0; margin: 1.5rem 0 0; list-style: none; }
+  .project-entry { display: flex; flex-direction: column; gap: 1rem; padding: 1.75rem; border: 1px solid var(--color-alikuxac-border); border-radius: 10px; background: var(--color-alikuxac-card); transition: border-color 160ms ease; }
+  .project-entry:hover { border-color: var(--sl-color-gray-4); }
+  .project-heading { display: flex; align-items: center; gap: 0.75rem; }
+  .project-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex-shrink: 0; border: 1px solid var(--color-alikuxac-border); border-radius: 7px; color: var(--sl-color-text); }
+  h4 { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+  a { color: var(--sl-color-text); text-underline-offset: 4px; }
+  h4 a { text-decoration: none; }
+  h4 a:hover { text-decoration: underline; }
+  .project-description { margin: 0; font-size: 1rem; line-height: 1.7; color: var(--sl-color-gray-2); }
+  .project-versions { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: auto 0 0; padding-top: 0.25rem; font-size: 0.8125rem; font-family: var(--sl-font-mono); color: var(--sl-color-gray-3); }
+  .project-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-alikuxac-border); }
+  .project-links a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.875rem; }
+  .project-primary { font-weight: 600; }
+  a:focus-visible { outline: 2px solid var(--sl-color-text); outline-offset: 5px; border-radius: 2px; }
+  .compact .project-catalog { grid-template-columns: 1fr; gap: 1.25rem; }
+  .compact .project-entry { padding: 0 0 1.25rem; border: 0; border-bottom: 1px solid var(--color-alikuxac-border); border-radius: 0; background: transparent; gap: 0.5rem; }
+  .compact .project-icon { display: none; }
+  @media (max-width: 40rem) {
+    .project-catalog { grid-template-columns: 1fr; }
+    .project-entry { padding: 1.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .project-entry { transition: none; } }
+</style>

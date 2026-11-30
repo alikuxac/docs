@@ -3,6 +3,7 @@
   "type": "module",
   "version": "1.2.4",
   "scripts": {
+    "test": "tsx --test scripts/*.test.ts",
     "dev": "astro dev",
     "start": "astro dev",
     "docs:sync": "tsx scripts/sync-docs.ts",
